@@ -19,13 +19,13 @@ const NODE_TYPES = new Set([
 ]);
 
 const REGION_MATCHERS = new Map([
-  ["Hong Kong", /港|🇭🇰|香港|\bHK\b|Hong/i],
-  ["Taiwan", /台|🇹🇼|台湾|Taiwan|Taipei|\bTW\b/i],
-  ["Japan", /日|🇯🇵|日本|Japan|\bJP\b/i],
-  ["Singapore", /坡|🇸🇬|新加坡|狮城|Singapore|\bSG\b/i],
-  ["United States", /美|🇺🇸|美国|United States|American|\bUS\b/i],
+  ["Hong Kong", /🇭🇰|香港|Hong ?Kong|\bHK\b/i],
+  ["Taiwan", /🇹🇼|台湾|台灣|Taiwan|Taipei|\bTW\b/i],
+  ["Japan", /🇯🇵|日本|Japan|\bJP\b/i],
+  ["Singapore", /🇸🇬|新加坡|狮城|Singapore|\bSG\b/i],
+  ["United States", /🇺🇸|美国|United States|American|\bUS\b/i],
   ["United Kingdom", /🇬🇧|英国|英格兰|United Kingdom|\bUK\b/i],
-  ["Korea", /韩|🇰🇷|韩国|Korea|\bKR\b/i],
+  ["Korea", /🇰🇷|韩国|Korea|\bKR\b/i],
 ]);
 
 const PROXY_CHOICES = [
@@ -86,21 +86,20 @@ function validateNodes(config, nodes) {
 }
 
 function selectAutoNodes(nodeTags, regionTags) {
-  const selected = [];
-
-  const fallbackOrder = [
-    ...regionTags.get("Hong Kong"),
-    ...regionTags.get("Singapore"),
-    ...regionTags.get("Taiwan"),
-    ...regionTags.get("Japan"),
-    ...regionTags.get("United States"),
-    ...nodeTags,
-  ];
-  for (const tag of fallbackOrder) {
-    if (selected.length >= 10) break;
-    if (!selected.includes(tag)) selected.push(tag);
+  const limit = 10;
+  const groups = [...regionTags.values()];
+  const selected = new Set();
+  for (let row = 0; selected.size < limit && groups.some((group) => row < group.length); row++) {
+    for (const group of groups) {
+      if (row < group.length) selected.add(group[row]);
+      if (selected.size === limit) break;
+    }
   }
-  return selected;
+  for (const tag of nodeTags) {
+    if (selected.size === limit) break;
+    selected.add(tag);
+  }
+  return [...selected];
 }
 
 export function mergeSubscription(baseConfig, subscriptionConfig) {

@@ -15,19 +15,31 @@
     "servers": [
       {
         "type": "local",
-        "tag": "system-dns"
+        "tag": "system-dns",
+        "neighbor_domain": [
+          ".",
+          ".lan",
+          ".local",
+          ".home.arpa"
+        ]
       },
       {
-        "type": "tcp",
+        "type": "https",
         "tag": "alidns-1",
         "server": "223.5.5.5",
-        "server_port": 53
+        "tls": {
+          "enabled": true,
+          "server_name": "dns.alidns.com"
+        }
       },
       {
-        "type": "tcp",
+        "type": "https",
         "tag": "alidns-2",
         "server": "223.6.6.6",
-        "server_port": 53
+        "tls": {
+          "enabled": true,
+          "server_name": "dns.alidns.com"
+        }
       },
       {
         "type": "https",
@@ -52,18 +64,6 @@
         "preferred_by": "tailscale-dns",
         "action": "route",
         "server": "tailscale-dns"
-      },
-      {
-        "query_type": [
-          "AAAA"
-        ],
-        "rule_set": [
-          "geosite-douyin",
-          "geosite-fqnovel",
-          "geosite-cn"
-        ],
-        "action": "predefined",
-        "rcode": "NOERROR"
       },
       {
         "domain_suffix": [
@@ -115,7 +115,7 @@
       }
     ],
     "final": "system-dns",
-    "strategy": "ipv4_only",
+    "strategy": "prefer_ipv4",
     "cache_capacity": 4096,
     "timeout": "10s"
   },
@@ -133,7 +133,8 @@
       "type": "tun",
       "tag": "tun-in",
       "address": [
-        "172.19.0.1/30"
+        "172.19.0.1/30",
+        "fdfe:dcba:9876::1/126"
       ],
       "mtu": 9000,
       "dns_mode": "hijack",
@@ -157,59 +158,7 @@
     {
       "type": "selector",
       "tag": "Proxy",
-      "outbounds": [
-        "Auto",
-        "Hong Kong",
-        "Taiwan",
-        "Japan",
-        "Singapore",
-        "United States",
-        "United Kingdom",
-        "Korea",
-        "🇭🇰 香港 01",
-        "🇭🇰 香港 02",
-        "🇭🇰 香港 03",
-        "🇭🇰 香港 04",
-        "🇭🇰 香港 05",
-        "🇭🇰 香港 06",
-        "🇭🇰 香港 07",
-        "🇭🇰 香港 08",
-        "🇭🇰 香港 09",
-        "🇭🇰 香港 10",
-        "亚太优惠节点 0.2X",
-        "🇸🇬 新加坡 01",
-        "🇸🇬 新加坡 02",
-        "🇸🇬 新加坡 03",
-        "🇸🇬 新加坡 04",
-        "🇸🇬 新加坡 05",
-        "🇸🇬 新加坡 06",
-        "🏳️‍🌈 台湾 01",
-        "🏳️‍🌈 台湾 02",
-        "🏳️‍🌈 台湾 03",
-        "🏳️‍🌈 台湾 04",
-        "🇯🇵 日本 01",
-        "🇯🇵 日本 02",
-        "🇯🇵 日本 03",
-        "🇯🇵 日本 04",
-        "🇯🇵 日本 05",
-        "🇯🇵 日本 06",
-        "🇺🇸 美国 01",
-        "🇺🇸 美国 02",
-        "🇺🇸 美国 03",
-        "🇺🇸 美国 04",
-        "🇺🇸 美国 05",
-        "🇺🇸 美国 06",
-        "🇺🇸 美国 07 - 家宽 A",
-        "🇺🇸 美国 08 - 家宽 B",
-        "🇺🇸 美国 09 - 家宽 C",
-        "🇺🇸 美国 10 - 家宽 D",
-        "🇨🇦 加拿大 - 家宽",
-        "🇰🇷 韩国",
-        "🇬🇧 英国",
-        "🇫🇷 法国",
-        "🇩🇪 德国",
-        "🇹🇷 土耳其"
-      ],
+      "outbounds": [],
       "default": "Auto",
       "interrupt_exist_connections": false
     },
@@ -234,18 +183,7 @@
     {
       "type": "urltest",
       "tag": "Auto",
-      "outbounds": [
-        "🇭🇰 香港 01",
-        "🇭🇰 香港 05",
-        "🇭🇰 香港 10",
-        "🇸🇬 新加坡 01",
-        "🇸🇬 新加坡 04",
-        "🏳️‍🌈 台湾 01",
-        "🇯🇵 日本 01",
-        "🇯🇵 日本 04",
-        "🇺🇸 美国 01",
-        "🇺🇸 美国 04"
-      ],
+      "outbounds": [],
       "url": "https://www.gstatic.com/generate_204",
       "interval": "30m",
       "tolerance": 50,
@@ -255,95 +193,43 @@
     {
       "type": "selector",
       "tag": "Hong Kong",
-      "outbounds": [
-        "🇭🇰 香港 01",
-        "🇭🇰 香港 02",
-        "🇭🇰 香港 03",
-        "🇭🇰 香港 04",
-        "🇭🇰 香港 05",
-        "🇭🇰 香港 06",
-        "🇭🇰 香港 07",
-        "🇭🇰 香港 08",
-        "🇭🇰 香港 09",
-        "🇭🇰 香港 10"
-      ],
-      "default": "🇭🇰 香港 01",
+      "outbounds": [],
       "interrupt_exist_connections": false
     },
     {
       "type": "selector",
       "tag": "Taiwan",
-      "outbounds": [
-        "🏳️‍🌈 台湾 01",
-        "🏳️‍🌈 台湾 02",
-        "🏳️‍🌈 台湾 03",
-        "🏳️‍🌈 台湾 04"
-      ],
-      "default": "🏳️‍🌈 台湾 01",
+      "outbounds": [],
       "interrupt_exist_connections": false
     },
     {
       "type": "selector",
       "tag": "Japan",
-      "outbounds": [
-        "🇯🇵 日本 01",
-        "🇯🇵 日本 02",
-        "🇯🇵 日本 03",
-        "🇯🇵 日本 04",
-        "🇯🇵 日本 05",
-        "🇯🇵 日本 06"
-      ],
-      "default": "🇯🇵 日本 01",
+      "outbounds": [],
       "interrupt_exist_connections": false
     },
     {
       "type": "selector",
       "tag": "Singapore",
-      "outbounds": [
-        "🇸🇬 新加坡 01",
-        "🇸🇬 新加坡 02",
-        "🇸🇬 新加坡 03",
-        "🇸🇬 新加坡 04",
-        "🇸🇬 新加坡 05",
-        "🇸🇬 新加坡 06"
-      ],
-      "default": "🇸🇬 新加坡 01",
+      "outbounds": [],
       "interrupt_exist_connections": false
     },
     {
       "type": "selector",
       "tag": "United States",
-      "outbounds": [
-        "🇺🇸 美国 01",
-        "🇺🇸 美国 02",
-        "🇺🇸 美国 03",
-        "🇺🇸 美国 04",
-        "🇺🇸 美国 05",
-        "🇺🇸 美国 06",
-        "🇺🇸 美国 07 - 家宽 A",
-        "🇺🇸 美国 08 - 家宽 B",
-        "🇺🇸 美国 09 - 家宽 C",
-        "🇺🇸 美国 10 - 家宽 D"
-      ],
-      "default": "🇺🇸 美国 01",
+      "outbounds": [],
       "interrupt_exist_connections": false
     },
     {
       "type": "selector",
       "tag": "United Kingdom",
-      "outbounds": [
-        "🇬🇧 英国"
-      ],
-      "default": "🇬🇧 英国",
+      "outbounds": [],
       "interrupt_exist_connections": false
     },
     {
       "type": "selector",
       "tag": "Korea",
-      "outbounds": [
-        "🇰🇷 韩国"
-      ],
-      "default": "🇰🇷 韩国",
+      "outbounds": [],
       "interrupt_exist_connections": false
     },
     {
@@ -380,7 +266,7 @@
       },
       {
         "action": "resolve",
-        "strategy": "ipv4_only"
+        "strategy": "prefer_ipv4"
       },
       {
         "domain_suffix": [

@@ -14,7 +14,7 @@ test("iOS policy enables dual-stack without mutating the base profile", () => {
   assert.equal(candidate.dns.servers.find((item) => item.tag === "alidns-1").tls.server_name, "dns.alidns.com");
   assert.equal(candidate.route.rules.find((item) => item.action === "resolve").strategy, "prefer_ipv4");
   assert.equal(candidate.dns.rules.some((item) => item.action === "predefined" && item.query_type?.includes("AAAA")), false);
-  assert.equal(baseConfig.dns.strategy, "ipv4_only");
+  assert.deepEqual(candidate.inbounds, baseConfig.inbounds);
 });
 
 test("iOS policy resolves local names before public rule sets", () => {
@@ -48,4 +48,20 @@ test("iOS policy only makes opted-in CDN domains direct when resolved to a CN IP
 test("iOS policy rejects malformed suffix lists", () => {
   assert.throws(() => applyIosPolicy(baseConfig, { cnCdnSuffixes: "https://example.com" }), /invalid domain suffix/);
   assert.throws(() => applyIosPolicy(baseConfig, { localDnsSuffixes: "*.example.com" }), /invalid domain suffix/);
+});
+
+test("optional rules follow their anchors when the template is reordered", () => {
+  const base = structuredClone(baseConfig);
+  base.dns.rules.unshift({ domain: ["dns.example"], action: "route", server: "system-dns" });
+  base.route.rules.unshift({ domain: ["early.example"], action: "route", outbound: "direct" });
+  const { dns, route } = applyIosPolicy(base, { localDnsSuffixes: "lab.example" });
+  const dnsAnchor = dns.rules.findIndex((rule) => rule.preferred_by === "tailscale-dns");
+  const routeAnchor = route.rules.findIndex((rule) => rule.action === "resolve");
+  assert.ok(dns.rules[dnsAnchor + 1].domain_suffix.includes("lab.example"));
+  assert.ok(route.rules[routeAnchor + 1].domain_suffix.includes("lab.example"));
+
+  base.route.rules = base.route.rules.filter((rule) => rule.action !== "resolve");
+  assert.throws(() => applyIosPolicy(base), /missing the resolve rule/);
+  base.dns.rules = base.dns.rules.filter((rule) => rule.preferred_by !== "tailscale-dns");
+  assert.throws(() => applyIosPolicy(base), /missing the Tailscale DNS rule/);
 });

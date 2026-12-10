@@ -8,6 +8,10 @@
     "required": ["UPSTREAM_URL", "ACCESS_TOKEN"]
   },
   "observability": {
-    "enabled": true
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false
+    }
   }
 }
