@@ -41,6 +41,10 @@ The existing iOS URL receives the current policy. It enables a dual-stack TUN,
 prefers IPv4 without suppressing AAAA, uses encrypted AliDNS, and gives local
 DNS names priority. No subscription URL change is needed.
 
+The Worker fills the node groups from each subscription. The iOS `Auto` group
+samples up to ten nodes across the regions it recognizes, then fills spare
+slots in subscription order. The Linux `Auto` group includes every usable node.
+
 Optional Cloudflare bindings for the iOS policy:
 
 - `LOCAL_DNS_SUFFIXES`: comma-separated private DNS zones such as `home.example`.
@@ -72,6 +76,19 @@ npm run deploy
 
 Do not put secret values in `wrangler.jsonc` or commit local `.dev.vars*` /
 `.env*` files (only the `*.example` templates are tracked).
+
+CI tests both HTTP endpoints with a synthetic subscription and checks the
+generated Linux and iOS profiles, including the optional iOS DNS suffixes,
+with sing-box 1.14.4. To repeat the configuration check locally:
+
+```shell
+output=$(mktemp -d)
+node scripts/generate-profiles.mjs "$output"
+for profile in "$output"/*.json; do sing-box check -c "$profile" || exit 1; done
+```
+
+Workers invocation logs are disabled because the profile path contains the
+access token. Application errors record the failing stage.
 
 ## License
 

@@ -12,35 +12,25 @@ function parseSuffixes(value) {
   return suffixes;
 }
 
+function afterRule(rules, predicate, description) {
+  const index = rules.findIndex(predicate);
+  if (index < 0) throw new Error(`base config is missing ${description}`);
+  return index + 1;
+}
+
 export function applyIosPolicy(baseConfig, options = {}) {
   const config = structuredClone(baseConfig);
   const localSuffixes = [...new Set([...LOCAL_SUFFIXES, ...parseSuffixes(options.localDnsSuffixes)])];
   const cnCdnSuffixes = parseSuffixes(options.cnCdnSuffixes);
 
-  config.inbounds.find((item) => item.type === "tun").address.push("fdfe:dcba:9876::1/126");
-  config.dns.strategy = "prefer_ipv4";
-  config.route.rules.find((item) => item.action === "resolve").strategy = "prefer_ipv4";
-  config.dns.rules = config.dns.rules.filter((item) =>
-    !(item.action === "predefined" && item.query_type?.includes("AAAA"))
-  );
-
-  const systemDns = config.dns.servers.find((item) => item.tag === "system-dns");
-  systemDns.neighbor_domain = [".", ".lan", ".local", ".home.arpa"];
-  for (const server of config.dns.servers.filter((item) => item.tag === "alidns-1" || item.tag === "alidns-2")) {
-    server.type = "https";
-    delete server.server_port;
-    server.tls = { enabled: true, server_name: "dns.alidns.com" };
-  }
-
-  const localRule = { domain_suffix: localSuffixes, action: "route", server: "system-dns" };
-  config.dns.rules.splice(1, 0, localRule);
+  const dnsRules = [
+    { domain_suffix: localSuffixes, action: "route", server: "system-dns" },
+  ];
   if (cnCdnSuffixes.length > 0) {
-    config.dns.rules.splice(2, 0, {
-      domain_suffix: cnCdnSuffixes,
-      action: "route",
-      server: "system-dns",
-    });
+    dnsRules.push({ domain_suffix: cnCdnSuffixes, action: "route", server: "system-dns" });
   }
+  const dnsIndex = afterRule(config.dns.rules, (rule) => rule.preferred_by === "tailscale-dns", "the Tailscale DNS rule");
+  config.dns.rules.splice(dnsIndex, 0, ...dnsRules);
 
   const routeRules = [
     { domain_suffix: localSuffixes, action: "route", outbound: "direct" },
@@ -57,6 +47,7 @@ export function applyIosPolicy(baseConfig, options = {}) {
       outbound: "direct",
     });
   }
-  config.route.rules.splice(3, 0, ...routeRules);
+  const routeIndex = afterRule(config.route.rules, (rule) => rule.action === "resolve" && !rule.domain_suffix, "the resolve rule");
+  config.route.rules.splice(routeIndex, 0, ...routeRules);
   return config;
 }

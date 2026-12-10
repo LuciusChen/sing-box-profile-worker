@@ -53,6 +53,7 @@ export default {
       return notFound();
     }
 
+    let stage = "upstream fetch";
     try {
       const upstreamResponse = await fetch(env.UPSTREAM_URL, {
         headers: {
@@ -65,7 +66,9 @@ export default {
         throw new Error(`upstream returned HTTP ${upstreamResponse.status}`);
       }
 
+      stage = "subscription JSON";
       const subscriptionConfig = await upstreamResponse.json();
+      stage = "profile merge";
       const mergedConfig = mergeProfile(profileBase, subscriptionConfig);
       const profile = platform === "ios" ? applyIosPolicy(mergedConfig, {
         localDnsSuffixes: env.LOCAL_DNS_SUFFIXES,
@@ -81,8 +84,9 @@ export default {
           "X-Profile-Platform": platform,
         },
       });
-    } catch (error) {
-      console.error(error instanceof Error ? error.message : "profile generation failed");
+    } catch {
+      // Upstream exceptions can contain subscription URLs or node names.
+      console.error("profile generation failed during", stage);
       return Response.json(
         { error: "profile generation failed" },
         { status: 502, headers: { "Cache-Control": "no-store" } },

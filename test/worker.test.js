@@ -72,3 +72,12 @@ test("profile path requires the access token", async () => {
   const response = await worker.fetch(new Request("https://worker.example/nope/config.json"), environment);
   assert.equal(response.status, 404);
 });
+
+test("upstream exceptions do not disclose subscription URLs in logs or responses", async (t) => {
+  const logs = t.mock.method(console, "error", () => {});
+  t.mock.method(globalThis, "fetch", async () => { throw new Error(environment.UPSTREAM_URL); });
+  const response = await worker.fetch(new Request("https://worker.example/test-token/config.json"), environment);
+  assert.equal(response.status, 502);
+  assert.deepEqual(await response.json(), { error: "profile generation failed" });
+  assert.deepEqual(logs.mock.calls.map((call) => call.arguments), [["profile generation failed during", "upstream fetch"]]);
+});
